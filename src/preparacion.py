@@ -1,31 +1,3 @@
-"""
-preparacion.py
-==============
-Funciones de preparación de datos para el dataset "Resultados únicos Saber 11".
-
-El cuadernillo ``02_Preparacion_Datos.ipynb`` importa este módulo y muestra,
-paso a paso, el efecto de cada función sobre el dataset.
-
-Orden del flujo
----------------
-1. Limpieza (reglas fijas, no dependen de los datos):
-   cargar_datos -> eliminar_duplicados -> filtrar_registros_validos ->
-   corregir_puntajes -> crear_variables -> transformar_categoricas ->
-   eliminar_columnas_innecesarias
-2. Objetivo y variables: filtrar_objetivo_valido -> seleccionar_variables
-3. Partición: dividir_train_test
-4. Con parámetros calculados solo en train (evita fuga de datos):
-   ajustar_imputacion -> fillna, ajustar_escalado -> aplicar_escalado
-5. Guardado: guardar_datasets
-
-Uso rápido
-----------
-Desde un cuadernillo en cuadernillos/ (la raíz del proyecto se agrega al path):
-
->>> import sys; sys.path.insert(0, '..')
->>> from src.preparacion import *
->>> df = cargar_datos()   # lee data/raw/saber11.csv
-"""
 
 from __future__ import annotations
 
@@ -155,22 +127,12 @@ def eliminar_duplicados(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def filtrar_registros_validos(df: pd.DataFrame) -> pd.DataFrame:
-    """Conserva solo los registros con estado 'PUBLICAR'.
-
-    Los demás estados (lectura tardía, validez en oficina jurídica, identidad
-    no comprobada) son registros en investigación y sus puntajes no son oficiales.
-    """
+    """Conserva solo los registros con estado 'PUBLICAR'."""
     return df[df["ESTU_ESTADOINVESTIGACION"] == "PUBLICAR"].reset_index(drop=True)
 
 
 def corregir_puntajes(df: pd.DataFrame) -> pd.DataFrame:
-    """Corrige valores imposibles en los puntajes.
-
-    * ``PUNT_INGLES == -1``: valor centinela de "sin dato" -> NaN.
-    * Puntajes de área fuera de [0, 100] (inglés hasta 117,29 y matemáticas 101)
-      -> NaN, porque la escala oficial por prueba es de 0 a 100.
-    Los NaN resultantes se imputan más adelante con la mediana de train.
-    """
+    """Corrige valores imposibles en los puntajes."""
     df = df.copy()
     for columna in PUNTAJES_AREA:
         fuera = (df[columna] < 0) | (df[columna] > 100)
@@ -188,13 +150,7 @@ def convertir_fecha_nacimiento(serie: pd.Series) -> pd.Series:
 # ---------------------------------------------------------------------------
 
 def crear_variables(df: pd.DataFrame, edad_min: int = 12, edad_max: int = 70) -> pd.DataFrame:
-    """Crea variables derivadas a partir de columnas que luego se eliminan.
-
-    * ``ANIO``: año del examen, sale de PERIODO (p. ej. 20142 -> 2014).
-    * ``EDAD``: años cumplidos al presentar el examen. Si sale fuera de
-      [edad_min, edad_max] (fechas como el año 0009) queda NaN.
-    * ``RESIDE_MISMO_MCPIO``: 1 si el estudiante vive en el municipio del colegio.
-    """
+    """Crea variables derivadas a partir de columnas que luego se eliminan."""
     df = df.copy()
     df["ANIO"] = df["PERIODO"] // 10
 
@@ -216,14 +172,7 @@ def agrupar_categorias_raras(serie: pd.Series, min_frecuencia: int = 300,
 
 
 def transformar_categoricas(df: pd.DataFrame, min_frecuencia_mcpio: int = 300) -> pd.DataFrame:
-    """Convierte las variables de texto a numéricas (ver ORDINALES, BINARIAS, NOMINALES).
-
-    * Ordinales y binarias: se mapean a número; "Sin Estrato" queda como nulo.
-    * Nominales: one-hot; los municipios con menos de ``min_frecuencia_mcpio``
-      estudiantes se agrupan en 'OTROS' y los nulos pasan a 'SIN_DATO'.
-    * ``EDUC_*_NO_SABE``: indicador de las respuestas "No sabe" o "No aplica" en la
-      educación de los padres, que al pasar a nulo perderían esa información.
-    """
+    """Convierte las variables de texto a numéricas (ver ORDINALES, BINARIAS, NOMINALES)."""
     df = df.copy()
     numericas = {**ORDINALES, **BINARIAS}
     for nueva, (original, mapa) in numericas.items():
@@ -257,24 +206,14 @@ def columnas_constantes(df: pd.DataFrame) -> list[str]:
 
 def filtrar_objetivo_valido(df: pd.DataFrame, objetivo: str = OBJETIVO,
                             minimo: float = 1) -> pd.DataFrame:
-    """Deja solo las filas con objetivo conocido y válido.
-
-    Los periodos anteriores a 2014-2 no tienen puntaje global (nulo). ``minimo``
-    descarta además puntajes globales iguales a cero.
-    """
+    """Deja solo las filas con objetivo conocido y válido, y descarta los puntajes globales nulos o cero. """
     return df[df[objetivo].notna() & (df[objetivo] >= minimo)].reset_index(drop=True)
 
 
 def seleccionar_variables(df: pd.DataFrame, objetivo: str = OBJETIVO,
                           incluir_puntajes_area: bool = False
                           ) -> tuple[pd.DataFrame, pd.Series]:
-    """Separa X (predictoras) e y (objetivo).
-
-    Por defecto se excluyen los puntajes por área: el puntaje global se calcula
-    a partir de ellos, así que incluirlos haría que el modelo "adivine" el
-    resultado sin aprender del contexto (fuga de datos). Con
-    ``incluir_puntajes_area=True`` se conserva PUNT_INGLES, que no entra en ese cálculo.
-    """
+    """Separa X (predictoras) e y (objetivo)."""
     excluir = [c for c in PUNTAJES_AREA if not (incluir_puntajes_area and c == "PUNT_INGLES")]
     # PERIODO ya está resumido en ANIO
     return df.drop(columns=[objetivo, "PERIODO", *excluir]), df[objetivo]
@@ -291,11 +230,7 @@ def dividir_train_test(X: pd.DataFrame, y: pd.Series, proporcion_test: float = 0
 # ---------------------------------------------------------------------------
 
 def ajustar_imputacion(X_train: pd.DataFrame) -> dict[str, float]:
-    """Valor de relleno de cada columna con nulos, calculado con train.
-
-    Binarias -> moda; numéricas y ordinales -> mediana. Se aplica con
-    ``X.fillna(valores)``.
-    """
+    """Valor de relleno de cada columna con nulos, calculado con train, para imputar en train y test."""
     valores = {}
     for columna in X_train.columns[X_train.isna().any()]:
         serie = X_train[columna].dropna()
@@ -304,10 +239,7 @@ def ajustar_imputacion(X_train: pd.DataFrame) -> dict[str, float]:
 
 
 def ajustar_escalado(X_train: pd.DataFrame) -> dict[str, tuple[float, float]]:
-    """Media y desviación de train para estandarizar (z-score).
-
-    Solo escala las columnas de COLUMNAS_A_ESCALAR presentes en X_train.
-    """
+    """Media y desviación de train para estandarizar (z-score). Solo escala las columnas de COLUMNAS_A_ESCALAR presentes en X_train."""
     columnas = [c for c in COLUMNAS_A_ESCALAR if c in X_train.columns]
     return {c: (float(X_train[c].mean()), float(X_train[c].std(ddof=0))) for c in columnas}
 
@@ -326,12 +258,7 @@ def aplicar_escalado(X: pd.DataFrame, parametros: dict[str, tuple[float, float]]
 
 def guardar_datasets(df_limpio: pd.DataFrame, train: pd.DataFrame, test: pd.DataFrame,
                      train_esc: pd.DataFrame, test_esc: pd.DataFrame) -> list[Path]:
-    """Guarda los CSV en sus carpetas de data/ (train y test ya incluyen el objetivo).
-
-    * data/modificado/    -> saber11_limpio.csv
-    * data/entrenamiento/ -> train.csv y train_escalado.csv
-    * data/test/          -> test.csv y test_escalado.csv
-    """
+    """Guarda los CSV en sus carpetas de data/ (train y test ya incluyen el objetivo)."""
     destinos = {
         CARPETA_MODIFICADO / "saber11_limpio.csv": df_limpio,
         CARPETA_ENTRENAMIENTO / "train.csv": train,

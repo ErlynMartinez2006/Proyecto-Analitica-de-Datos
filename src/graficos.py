@@ -1,8 +1,3 @@
-"""
-graficos.py
-===========
-Estilo y funciones de gráficas compartidas por los cuadernillos del proyecto.
-"""
 
 import matplotlib.pyplot as plt
 
@@ -48,3 +43,23 @@ def histograma(ax, datos, titulo=None, color=AZUL, **kwargs) -> None:
     if titulo:
         ax.set_title(titulo)
     ax.grid(axis="x", visible=False)
+
+
+def curva_alpha(ax, alphas, valores, titulo, ylabel="R² (validación cruzada)") -> None:
+    """Métrica según alpha (eje logarítmico), con el mejor valor resaltado."""
+    ax.semilogx(alphas, valores, color=AZUL, linewidth=2, marker="o")
+    mejor = valores.argmax()
+    ax.scatter(alphas[mejor], valores[mejor], color=NARANJA, s=90, zorder=3)
+    ax.set_title(titulo)
+    ax.set_xlabel("alpha")
+    ax.set_ylabel(ylabel)
+
+
+def real_vs_predicho(ax, real, predicho, titulo) -> None:
+    """Dispersión del valor real contra el predicho, con la diagonal de acierto perfecto."""
+    ax.scatter(real, predicho, s=6, alpha=0.25, color=AZUL)
+    limites = [min(real.min(), predicho.min()), max(real.max(), predicho.max())]
+    ax.plot(limites, limites, color=NARANJA, linewidth=1.5)
+    ax.set_title(titulo)
+    ax.set_xlabel("Puntaje real")
+    ax.set_ylabel("Puntaje predicho")

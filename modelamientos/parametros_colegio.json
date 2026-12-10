@@ -1,0 +1,19 @@
+{
+  "Gradient Boosting (Optuna)": {
+    "n_estimators": 600,
+    "learning_rate": 0.06301276074622213,
+    "max_depth": 2,
+    "subsample": 0.9272900934514348,
+    "min_samples_leaf": 31,
+    "max_features": 0.4503070724649816
+  },
+  "LightGBM (Optuna)": {
+    "n_estimators": 600,
+    "learning_rate": 0.030887789051157927,
+    "num_leaves": 10,
+    "min_child_samples": 25,
+    "subsample": 0.7941083220547228,
+    "colsample_bytree": 0.3887862423845998,
+    "reg_lambda": 1.6300317905275539
+  }
+}

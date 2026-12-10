@@ -1,3 +1,8 @@
+"""
+graficos.py
+===========
+Estilo y funciones de gráficas compartidas por los cuadernillos del proyecto.
+"""
 
 import matplotlib.pyplot as plt
 
@@ -17,7 +22,7 @@ def configurar_estilo() -> None:
 
 
 def barras(ax, etiquetas, valores, titulo, colores=AZUL, horizontal=False,
-           ylabel=None, rotar=0, anotar=False) -> None:
+           ylabel=None, rotar=0, anotar=False, decimales=2) -> None:
     """Gráfica de barras verticales u horizontales; ``anotar`` escribe cada valor."""
     etiquetas = [str(e) for e in etiquetas]
     if horizontal:
@@ -31,10 +36,11 @@ def barras(ax, etiquetas, valores, titulo, colores=AZUL, horizontal=False,
     if ylabel:
         ax.set_ylabel(ylabel)
     if anotar:
+        margen = 0.02 * max(abs(v) for v in valores)
         for i, v in enumerate(valores):
-            desplazamiento = 0.01 if v > 0 else -0.01
-            ax.text(v + desplazamiento, i, f"{v:.2f}", va="center",
-                    ha="left" if v > 0 else "right", fontsize=9, color="#52514e")
+            a_la_derecha = v > -margen
+            ax.text(v + (0.01 if a_la_derecha else -0.01), i, f"{v:.{decimales}f}", va="center",
+                    ha="left" if a_la_derecha else "right", fontsize=9, color="#52514e")
 
 
 def histograma(ax, datos, titulo=None, color=AZUL, **kwargs) -> None:
@@ -63,3 +69,35 @@ def real_vs_predicho(ax, real, predicho, titulo) -> None:
     ax.set_title(titulo)
     ax.set_xlabel("Puntaje real")
     ax.set_ylabel("Puntaje predicho")
+
+
+def historial_optuna(ax, estudio, referencia, etiqueta_referencia) -> None:
+    """R² de cada prueba de Optuna, el mejor acumulado y una línea de referencia."""
+    pruebas = estudio.trials_dataframe()
+    ax.scatter(pruebas["number"], pruebas["value"], s=25, color=AZUL, alpha=0.7, label="Prueba")
+    ax.plot(pruebas["number"], pruebas["value"].cummax(), color=NARANJA, linewidth=2,
+            label="Mejor hasta el momento")
+    ax.axhline(referencia, color=GRIS, linestyle="--", linewidth=1.5, label=etiqueta_referencia)
+    ax.set_title("Búsqueda de Optuna")
+    ax.set_xlabel("Prueba")
+    ax.set_ylabel("R² (validación cruzada)")
+    ax.legend()
+
+
+def comparacion_r2(ax, comparacion, titulo="R² en validación cruzada (train)") -> None:
+    """Barras horizontales del R² de cada modelo; la referencia del promedio va en naranja."""
+    orden = comparacion.index[::-1]
+    barras(ax, orden, comparacion["R2"].values[::-1], titulo,
+           colores=[NARANJA if nombre == "Referencia (promedio)" else AZUL for nombre in orden],
+           horizontal=True, anotar=True, decimales=3)
+
+
+def curva_parametro(ax, valores, r2, titulo, xlabel, logaritmica=False) -> None:
+    """R² según un hiperparámetro, con el mejor valor resaltado."""
+    (ax.semilogx if logaritmica else ax.plot)(valores, r2, color=AZUL, linewidth=2, marker="o")
+    mejor = list(r2).index(max(r2))
+    ax.scatter(valores[mejor], r2[mejor], color=NARANJA, s=90, zorder=3)
+    ax.set_title(titulo)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("R² (validación cruzada)")
+

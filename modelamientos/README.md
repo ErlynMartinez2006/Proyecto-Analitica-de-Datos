@@ -58,5 +58,4 @@ Modelo: LightGBM con variables del colegio, entrenado con todo train y evaluado 
 
 ## Pendientes
 
-* despliegue: el modelo necesita el código del colegio del estudiante y `resumen_colegios.csv`; guardar también los parámetros de imputación y escalado, y fijar las versiones de las librerías
 * presentación con los resultados

@@ -1,0 +1,11 @@
+# Blueprint de Render: en el panel de Render, "New > Blueprint" y elegir este repositorio.
+# La versión de Python sale de .python-version (la misma con la que se entrenó el modelo).
+services:
+  - type: web
+    name: saber11-estimador
+    runtime: python
+    plan: free
+    autoDeploy: true
+    buildCommand: pip install -r despliegue/requirements.txt
+    startCommand: streamlit run despliegue/app.py --server.port $PORT --server.address 0.0.0.0
+    healthCheckPath: /_stcore/health

@@ -1,0 +1,20 @@
+[theme]
+base = "light"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap, sans-serif"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap, sans-serif"
+baseFontSize = 15
+baseRadius = "12px"
+showWidgetBorder = true
+primaryColor = "#1561F0"
+linkColor = "#1561F0"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F7"
+textColor = "#1D1D1F"
+borderColor = "#E5E5EA"
+headingFontWeights = [700, 700, 700, 650, 600, 600]
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
